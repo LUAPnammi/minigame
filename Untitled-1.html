@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>How Well Do You Know Me?</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #ffe4ec, #fff6f0);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 16px;
+    }
+    .card {
+      background: white;
+      padding: 24px 20px;
+      border-radius: 24px;
+      box-shadow: 0 12px 30px rgba(255, 107, 139, 0.16);
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+
+    /* Animations */
+    .fade-in { animation: popIn 0.35s ease; }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .shake { animation: shake 0.35s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .celebrate { animation: bounce 0.6s ease infinite alternate; }
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to   { transform: translateY(-6px); }
+    }
+
+    /* Dialogue bubble */
+    .dialogue {
+      background: #fff0f4;
+      border: 2px solid #ffd1dc;
+      border-radius: 18px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      font-size: 1.05rem;
+      line-height: 1.45;
+      color: #333;
+    }
+    h1 { color: #ff4f75; font-size: 1.6rem; margin: 0 0 8px; }
+    h2 { font-size: 1.25rem; margin: 0 0 14px; color: #222; }
+    .progress { font-size: 0.85rem; color: #888; margin-bottom: 8px; }
+
+    button {
+      display: block;
+      width: 100%;
+      min-height: 48px;
+      margin: 10px 0;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 14px;
+      background: #ff6b8b;
+      color: white;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.15s, background 0.2s, font-size 0.2s, padding 0.2s;
+    }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { cursor: default; opacity: 0.85; }
+    button.correct { background: #2e7d32; }
+    button.wrong { background: #d32f2f; }
+    .next-btn { background: #333; margin-top: 14px; }
+
+    /* Yes / No buttons area */
+    .choice-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    #yes-btn {
+      background: #2e7d32;
+      width: auto;
+      min-width: 140px;
+      max-width: 100%;
+    }
+    #no-btn {
+      background: #9e9e9e;
+      width: auto;
+      min-width: 70px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <!-- Intro Screen -->
+    <div id="intro-screen" class="fade-in">
+      <div class="dialogue">Hey! Think you actually know me? Let's put that to the test.</div>
+      <h1>Let's Play a Game!</h1>
+      <p><strong>The "How Well Do You Know Me" Game</strong></p>
+      <button onclick="startGame()">Start Game</button>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="hidden">
+      <div class="progress" id="progress"></div>
+      <div class="dialogue" id="dialogue"></div>
+      <h2 id="question-text"></h2>
+      <div id="options"></div>
+      <button id="next-btn" class="next-btn hidden" onclick="nextQuestion()">Next →</button>
+    </div>
+
+    <!-- End Screen -->
+    <div id="end-screen" class="hidden fade-in">
+      <div class="dialogue" id="final-dialogue"></div>
+      <h1 id="final-score"></h1>
+      <button onclick="showAskPart1()">sooo...</button>
+    </div>
+
+    <!-- Ask Part 1 -->
+    <div id="ask-part1" class="hidden fade-in">
+      <div class="dialogue">I've been wanting to ask you to go to the...</div>
+      <button onclick="showAskPart2()">wait, where?</button>
+    </div>
+
+    <!-- Ask Part 2 -->
+    <div id="ask-part2" class="hidden fade-in">
+      <div class="dialogue">...cinemassss? 🍿</div>
+      <button onclick="showAskPart3()">to watch what?</button>
+    </div>
+
+    <!-- Ask Part 3 (Yes / No) -->
+    <div id="ask-part3" class="hidden fade-in">
+      <div class="dialogue" id="ask-dialogue">Doomsday Avengers! Soo... yes or no?</div>
+      <div class="choice-wrap">
+        <button id="yes-btn" onclick="sayYes()">Yes!</button>
+        <button id="no-btn" onclick="sayNo()">No</button>
+      </div>
+    </div>
+
+    <!-- Celebration Screen -->
+    <div id="yes-screen" class="hidden fade-in">
+      <div class="dialogue celebrate">YAYYY!! 🎉 Best answer all day!</div>
+      <h1>See you at the cinemas! 🍿</h1>
+      <p>I'll inform him you said yes right away!</p>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        prompt: "Question 1! Easy warm-up—don't mess this up.",
+        question: "How old am I?",
+        options: [
+          { text: "14", correct: false, reply: "14?! Do I really look that young to you?" },
+          { text: "15", correct: true,  reply: "Yes!! 15! Okay, good start!" },
+          { text: "16", correct: false, reply: "16? Flattering, but I'm not that old yet!" },
+          { text: "17", correct: false, reply: "17?! Okay, now you're just guessing!" }
+        ]
+      },
+      {
+        prompt: "Alright, next up—school edition.",
+        question: "What school do I go to currently (2026)?",
+        options: [
+          { text: "Alitagtag College Inc.", correct: false, reply: "Nope! Wrong uniform, try paying closer attention!" },
+          { text: "St. Bridget College Alitagtag", correct: true, reply: "Spot on! You really do know me." },
+          { text: "Alitagtag National High School", correct: false, reply: "Close neighborhood, wrong campus!" },
+          { text: "Alitagtag College Pinagkrusan Branch", correct: false, reply: "Wait—you're just picking random Alitagtag schools now!" }
+        ]
+      },
+      {
+        prompt: "Last one! Let's see if you know where to find me.",
+        question: "Where do I live?",
+        options: [
+          { text: "Muzon Second", correct: false, reply: "So close!! Literally just one barangay off!" },
+          { text: "Bauan", correct: false, reply: "Bauan?! That's a whole jeepney ride away!" },
+          { text: "Muzon Primero", correct: true, reply: "Boom! Muzon Primero it is!" },
+          { text: "Sta. Teresita", correct: false, reply: "Sta. Teresita? Who are you visiting over there?" }
+        ]
+      }
+    ];
+
+    const noReplies = [
+      "Please? 🥺",
+      "Pretty please??",
+      "Come on, I'll get the popcorn! 🍿",
+      "Are you suuuure? Look how big the Yes button is getting...",
+      "Wait, what if I let you pick the snacks?",
+      "Okay now you're just teasing me 😭 please?",
+      "What if I throw in your favorite drink too?",
+      "You really clicked No again?! Bold.",
+      "Look at that tiny No button, it's fighting for its life...",
+      "I promise I won't spoil the movie!",
+      "Still No?! Okay, my feelings are only 10% hurt.",
+      "Just tap the giant green button, you know you want to 👀",
+      "Even the No button is basically invisible now, just click Yes!!",
+      "I'm not giving up—pleaseee?"
+    ];
+
+    let currentIndex = 0;
+    let score = 0;
+    let noCount = 0;
+    let userAnswers = [];
+
+    function showScreen(id) {
+      ["intro-screen", "quiz-screen", "end-screen", "ask-part1", "ask-part2", "ask-part3", "yes-screen"].forEach(s => {
+        document.getElementById(s).classList.add("hidden");
+      });
+      const el = document.getElementById(id);
+      el.classList.remove("hidden", "fade-in");
+      void el.offsetWidth;
+      el.classList.add("fade-in");
+    }
+
+    function startGame() {
+      currentIndex = 0;
+      score = 0;
+      userAnswers = [];
+      showScreen("quiz-screen");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const q = questions[currentIndex];
+      document.getElementById("progress").textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+      document.getElementById("dialogue").textContent = q.prompt;
+      document.getElementById("question-text").textContent = q.question;
+      document.getElementById("next-btn").classList.add("hidden");
+
+      const optionsDiv = document.getElementById("options");
+      optionsDiv.innerHTML = "";
+
+      q.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.textContent = opt.text;
+        btn.onclick = () => selectAnswer(btn, opt);
+        optionsDiv.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(clickedBtn, opt) {
+      document.querySelectorAll("#options button").forEach(b => b.disabled = true);
+      document.getElementById("dialogue").textContent = opt.reply;
+      userAnswers.push(`${questions[currentIndex].question} -> ${opt.text}`);
+
+      if (opt.correct) {
+        score++;
+        clickedBtn.classList.add("correct");
+      } else {
+        clickedBtn.classList.add("wrong", "shake");
+      }
+      document.getElementById("next-btn").classList.remove("hidden");
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex < questions.length) {
+        showScreen("quiz-screen");
+        loadQuestion();
+      } else {
+        showEndScreen();
+      }
+    }
+
+    function showEndScreen() {
+      showScreen("end-screen");
+      document.getElementById("final-score").textContent = `You scored ${score} / ${questions.length}!`;
+      const finalMsg = document.getElementById("final-dialogue");
+      if (score === questions.length) {
+        finalMsg.textContent = "100%?! Okay, I'm impressed. You actually pay attention!";
+      } else if (score >= 1) {
+        finalMsg.textContent = "Not bad! We definitely need to hang out more so you get 3/3 next time.";
+      } else {
+        finalMsg.textContent = "0 out of 3?! We need to talk... immediately.";
+      }
+    }
+
+    function showAskPart1() {
+      showScreen("ask-part1");
+    }
+
+    function showAskPart2() {
+      showScreen("ask-part2");
+    }
+
+    function showAskPart3() {
+      noCount = 0;
+      showScreen("ask-part3");
+    }
+
+    function sayNo() {
+      noCount++;
+      const yesBtn = document.getElementById("yes-btn");
+      const noBtn = document.getElementById("no-btn");
+      const askDialogue = document.getElementById("ask-dialogue");
+
+      askDialogue.textContent = noReplies[(noCount - 1) % noReplies.length];
+
+      const yesSize = Math.min(1 + noCount * 0.25, 3.0);
+      const noSize = Math.max(1 - noCount * 0.06, 0.45);
+      yesBtn.style.fontSize = `${yesSize}rem`;
+      yesBtn.style.padding = `${12 + noCount * 4}px ${18 + noCount * 8}px`;
+
+      noBtn.style.fontSize = `${noSize}rem`;
+      noBtn.style.padding = `${Math.max(10 - noCount * 0.5, 4)}px ${Math.max(14 - noCount * 0.6, 8)}px`;
+      noBtn.classList.remove("shake");
+      void noBtn.offsetWidth;
+      noBtn.classList.add("shake");
+    }
+
+    function sayYes() {
+      showScreen("yes-screen");
+
+      fetch("https://formspree.io/f/xkjbnwpe", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify({
+          quiz_score: `${score} / ${questions.length}`,
+          cinema_answer: "YES!",
+          no_button_taps: noCount,
+          picked_answers: userAnswers.join(" | ")
+        })
+      }).catch(() => {});
+    }
+  </script>
+</body>
+</html>
